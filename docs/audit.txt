@@ -1,0 +1,60 @@
+[1mlumio-sysguard audit[0m[90m  ·  root /tmp/sysguard-demo-w098mrxx[0m
+
+Hardening index: [31m[###---------------------------][0m 11/100  [31mAT RISK[0m
+
+[31mHIGH SEVERITY[0m
+  [31m[HIGH]  [0m Accounts with empty passwords: deploy  [90m(accounts)[0m
+           [90mAn empty shadow hash lets anyone log in with no password[0m
+           fix: Run 'passwd -l' on these accounts or set real passwords
+  [31m[HIGH]  [0m Non-root accounts with UID 0: backup  [90m(accounts)[0m
+           [90mUID 0 means full root privileges regardless of the name[0m
+           fix: Inspect /etc/passwd and remove or reassign these accounts
+  [31m[HIGH]  [0m /etc/passwd is world-writable  [90m(permissions)[0m
+           [90mmode is 666; anyone can add a root account[0m
+           fix: chmod 644 /etc/passwd
+  [31m[HIGH]  [0m /etc/shadow is readable beyond root  [90m(permissions)[0m
+           [90mmode is 644; password hashes should stay root-only[0m
+           fix: chmod 600 /etc/shadow (or 640 root:shadow)
+  [31m[HIGH]  [0m SSH permits empty passwords  [90m(ssh)[0m
+           [90mPermitEmptyPasswords is 'yes'[0m
+           fix: Set 'PermitEmptyPasswords no' immediately
+  [31m[HIGH]  [0m SSH permits direct root login  [90m(ssh)[0m
+           [90mPermitRootLogin is 'yes' in sshd_config[0m
+           fix: Set 'PermitRootLogin no' in /etc/ssh/sshd_config and restart sshd
+[33mMEDIUM SEVERITY[0m
+  [33m[MED]   [0m ICMP redirects accepted  [90m(network)[0m
+           [90mnet.ipv4.conf.all.accept_redirects=1 enables route injection[0m
+           fix: Set net.ipv4.conf.all.accept_redirects=0
+  [33m[MED]   [0m TCP SYN cookies disabled  [90m(network)[0m
+           [90mnet.ipv4.tcp_syncookies=0 weakens SYN-flood resistance[0m
+           fix: Set net.ipv4.tcp_syncookies=1
+  [33m[MED]   [0m Home directories readable by everyone  [90m(permissions)[0m
+           [90m/home/deploy[0m
+           fix: chmod 750 (or 700) user home directories
+  [33m[MED]   [0m Loose permissions on .ssh files  [90m(permissions)[0m
+           [90m/home/deploy/.ssh, /home/deploy/.ssh/authorized_keys[0m
+           fix: chmod 700 ~/.ssh and 600 ~/.ssh/authorized_keys
+  [33m[MED]   [0m World-writable files in system dirs  [90m(permissions)[0m
+           [90metc/passwd, etc/nginx/nginx.conf[0m
+           fix: chmod o-w these files; system files should not be writable by all
+  [33m[MED]   [0m SSH password authentication is enabled  [90m(ssh)[0m
+           [90mPasswordAuthentication is 'yes'; keys resist brute force better[0m
+           fix: Set 'PasswordAuthentication no' once key login works for every admin
+[90mLOW SEVERITY[0m
+  [90m[LOW]   [0m IPv4 forwarding is enabled  [90m(network)[0m
+           [90mnet.ipv4.ip_forward=1 turns the host into a router[0m
+           fix: Set net.ipv4.ip_forward=0 in /etc/sysctl.conf unless routing
+  [90m[LOW]   [0m Passwords never (or almost never) expire  [90m(policy)[0m
+           [90mPASS_MAX_DAYS is 99999 in login.defs[0m
+           fix: Set PASS_MAX_DAYS to 90-365 for human accounts
+  [90m[LOW]   [0m SSH allows many auth attempts per connection  [90m(ssh)[0m
+           [90mMaxAuthTries is 10 (default 6)[0m
+           fix: Set 'MaxAuthTries 3' in sshd_config
+  [90m[LOW]   [0m X11 forwarding enabled on SSH server  [90m(ssh)[0m
+           [90mX11Forwarding is 'yes'; servers rarely need it[0m
+           fix: Set 'X11Forwarding no' unless you run remote X apps
+  [90m[LOW]   [0m SUID core dumps enabled  [90m(system)[0m
+           [90mfs.suid_dumpable=2 can leak secrets via core files[0m
+           fix: Set fs.suid_dumpable=0
+
+17 findings: [31m6[0m high, [33m6[0m medium, [90m5[0m low

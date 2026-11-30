@@ -1,0 +1,30 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.9", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Compile
+        run: python -m py_compile sysguard.py scripts/make_demo.py tests/test_sysguard.py
+      - name: Tests
+        run: python -m unittest discover -s tests -v
+      - name: Live audit smoke (read-only, must not crash)
+        run: python sysguard.py --no-fail --no-color | head -5
+      - name: JSON smoke
+        run: python sysguard.py --no-fail --json | python -c "import json,sys; d=json.load(sys.stdin); assert 0 <= d['score'] <= 100"
+      - name: Build single-file pyz
+        run: |
+          mkdir -p build/app
+          cp sysguard.py build/app/__main__.py
+          python -m zipapp build/app -p "/usr/bin/env python3" -o lumio-sysguard.pyz
+          python lumio-sysguard.pyz --version

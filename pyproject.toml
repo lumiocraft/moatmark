@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lumio-sysguard"
+version = "1.0.0"
+description = "Read-only security hardening auditor for Linux and macOS: SSH, accounts, permissions, sysctl, firewall, policy"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+authors = [{name = "Lumio"}]
+keywords = ["security", "hardening", "audit", "linux", "devops", "sysadmin", "compliance"]
+
+[project.urls]
+Homepage = "https://github.com/lumiocraft/lumio-sysguard"
+
+[project.scripts]
+sysguard = "sysguard:main"
+
+[tool.setuptools]
+py-modules = ["sysguard"]
