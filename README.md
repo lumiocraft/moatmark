@@ -7,6 +7,11 @@ container filesystem: it checks SSH configuration, account hygiene, file permiss
 network hardening, firewall state and password policy, then hands you a hardening index and a
 prioritized fix list. It never changes anything on the system.
 
+```sh
+curl -LO https://github.com/lumiocraft/lumio-sysguard/releases/latest/download/lumio-sysguard.pyz && chmod +x lumio-sysguard.pyz
+./lumio-sysguard.pyz    # needs only Python 3.9+
+```
+
 ![sysguard audit of a deliberately insecure demo server](docs/audit.png)
 
 [![CI](https://github.com/lumiocraft/lumio-sysguard/actions/workflows/ci.yml/badge.svg)](https://github.com/lumiocraft/lumio-sysguard/actions/workflows/ci.yml)
@@ -35,6 +40,13 @@ plugins:
 curl -LO https://github.com/lumiocraft/lumio-sysguard/releases/latest/download/lumio-sysguard.pyz
 chmod +x lumio-sysguard.pyz
 ./lumio-sysguard.pyz
+```
+
+Verify the download against the checksums published with the release:
+
+```sh
+curl -LO https://github.com/lumiocraft/lumio-sysguard/releases/latest/download/SHA256SUMS.txt
+sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 
 Or copy `sysguard.py` onto the box. It is the whole program.
@@ -73,6 +85,9 @@ python3 scripts/make_demo.py            # regenerate docs/ captures
 
 The screenshot and GIF in `docs/` are renders of a real `sysguard` run against the
 deliberately insecure fixture built by `scripts/make_demo.py`.
+
+Contributions are welcome: open an issue first for anything bigger than a bug fix, keep the
+tool dependency-free, and add a test with each change.
 
 ## License
 
