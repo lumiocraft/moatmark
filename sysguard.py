@@ -17,7 +17,7 @@ import subprocess
 import sys
 from dataclasses import dataclass, field, asdict
 
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 
 SEVERITIES = ("low", "medium", "high")
 SEVERITY_COST = {"high": 10, "medium": 4, "low": 1}
@@ -591,7 +591,6 @@ class Palette:
     def red(self, t): return self._w("31", t)
     def yellow(self, t): return self._w("33", t)
     def green(self, t): return self._w("32", t)
-    def cyan(self, t): return self._w("36", t)
     def dim(self, t): return self._w("90", t)
     def bold(self, t): return self._w("1", t)
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lumio-sysguard"
-version = "1.0.0"
+version = "1.0.3"
 description = "Read-only security hardening auditor for Linux and macOS: SSH, accounts, permissions, sysctl, firewall, policy"
 readme = "README.md"
 license = {text = "MIT"}

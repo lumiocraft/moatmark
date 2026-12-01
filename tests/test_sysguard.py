@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import stat
 import sys
 import tempfile
@@ -443,6 +444,16 @@ class TestSshdDefaultsAndInclude(unittest.TestCase):
             "/etc/ssh/extra.conf": "PermitRootLogin yes\n",
         }))
         self.assertEqual([f.id for f in sysguard.check_ssh_root_login(probe)], ["ssh-root-login"])
+
+
+class NoBlueFamilyColorTest(unittest.TestCase):
+    """Blue, purple, magenta and cyan ANSI codes are never used."""
+
+    def test_palette_has_no_cyan_and_source_has_no_blue_family_codes(self):
+        self.assertFalse(hasattr(sysguard.Palette, "cyan"))
+        with open(sysguard.__file__, encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertIsNone(re.search(r'_w\("(?:34|35|36|94|95|96)"', src))
 
 
 if __name__ == "__main__":
