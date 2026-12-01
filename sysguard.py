@@ -17,7 +17,7 @@ import subprocess
 import sys
 from dataclasses import dataclass, field, asdict
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 
 SEVERITIES = ("low", "medium", "high")
 SEVERITY_COST = {"high": 10, "medium": 4, "low": 1}
@@ -167,10 +167,12 @@ def parse_sshd_config(text):
         line = line.strip()
         if not line or line.startswith("#"):
             continue
-        m = re.match(r"^([A-Za-z0-9]+)\s+(.+)$", line)
+        # sshd accepts `Keyword value`, `Keyword=value` and `Keyword = value`;
+        # arguments may be double-quoted.
+        m = re.match(r"^([A-Za-z0-9]+)\s*(?:=\s*|\s+)(.+)$", line)
         if not m:
             continue
-        key, value = m.group(1).lower(), m.group(2).strip()
+        key, value = m.group(1).lower(), m.group(2).strip().replace('"', "")
         if key == "match":
             break  # Match blocks are conditional; global config ends here
         conf.setdefault(key, value)
@@ -608,6 +610,8 @@ def render_report(findings, score, errors, pal, root, skipped=(), total=None):
     lines.append(pal.bold("lumio-sysguard audit") + pal.dim("  ·  root %s" % root))
     lines.append("")
     badge = pal.green("GOOD") if score >= 80 else (pal.yellow("FAIR") if score >= 60 else pal.red("AT RISK"))
+    if skipped or errors:
+        badge += "  " + pal.yellow("INCOMPLETE")
     lines.append("Hardening index: %s %s/100  %s" % (score_bar(score, pal=pal), score, badge))
     if total:
         evaluated = total - len(skipped) - len(errors)
@@ -617,7 +621,11 @@ def render_report(findings, score, errors, pal, root, skipped=(), total=None):
         lines.append(pal.dim(note))
     lines.append("")
     if not findings:
-        lines.append(pal.green("No findings. This system matches every sysguard check."))
+        if skipped or errors:
+            lines.append(pal.green("No findings in the evaluated checks.") +
+                         pal.dim(" Coverage is incomplete; see NOT CHECKED below."))
+        else:
+            lines.append(pal.green("No findings. This system matches every sysguard check."))
     else:
         bands = (("high", pal.red("HIGH SEVERITY")),
                  ("medium", pal.yellow("MEDIUM SEVERITY")),
@@ -698,6 +706,7 @@ def main(argv=None):
             "root": probe.root,
             "score": score,
             "checks": {"total": total, "evaluated": evaluated,
+                       "complete": not (skipped or errors),
                        "not_checked": [{"check": n, "reason": r} for n, r in skipped]},
             "findings": [asdict(f) for f in shown],
             "errors": errors,

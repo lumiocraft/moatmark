@@ -447,3 +447,72 @@ class TestSshdDefaultsAndInclude(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSshdEqualsAndQuotedForms(unittest.TestCase):
+    """sshd_config also accepts `Keyword=value`, `Keyword = value` and quoted values."""
+
+    def root_login_finding(self, text):
+        probe = sysguard.Probe(make_root({"/etc/ssh/sshd_config": text}))
+        return sysguard.check_ssh_root_login(probe)
+
+    def test_equals_sign_without_spaces(self):
+        self.assertEqual(self.root_login_finding("PermitRootLogin=no\n"), [])
+
+    def test_equals_sign_with_spaces(self):
+        self.assertEqual(self.root_login_finding("PermitRootLogin = no\n"), [])
+
+    def test_quoted_value(self):
+        self.assertEqual(self.root_login_finding('PermitRootLogin "no"\n'), [])
+
+    def test_equals_form_still_flags_yes(self):
+        findings = self.root_login_finding("PermitRootLogin=yes\n")
+        self.assertEqual([f.id for f in findings], ["ssh-root-login"])
+
+    def test_quoted_yes_is_flagged(self):
+        findings = self.root_login_finding('PermitRootLogin "yes"\n')
+        self.assertEqual([f.id for f in findings], ["ssh-root-login"])
+
+    def test_quoted_password_auth_flagged(self):
+        probe = sysguard.Probe(make_root({"/etc/ssh/sshd_config": 'PasswordAuthentication="yes"\n'}))
+        findings = sysguard.check_ssh_password_auth(probe)
+        self.assertEqual([f.id for f in findings], ["ssh-password-auth"])
+
+
+class TestIncompleteCoverage(unittest.TestCase):
+    class P:
+        def __getattr__(self, name):
+            return lambda t: t
+
+    def render(self, findings, skipped=(), errors=(), total=16):
+        return sysguard.render_report(findings, 100, errors, self.P(), "/x",
+                                      skipped=skipped, total=total)
+
+    def test_perfect_score_with_gaps_says_incomplete_not_matched(self):
+        out = self.render([], skipped=(("firewall", "state unreadable"),))
+        self.assertIn("INCOMPLETE", out)
+        self.assertIn("15 of 16 checks evaluated", out)
+        self.assertNotIn("matches every sysguard check", out)
+        self.assertIn("No findings in the evaluated checks.", out)
+
+    def test_full_coverage_keeps_the_full_claim(self):
+        out = self.render([])
+        self.assertNotIn("INCOMPLETE", out)
+        self.assertIn("No findings. This system matches every sysguard check.", out)
+
+    def test_crashed_checks_also_mark_incomplete(self):
+        out = self.render([], errors=("boom",))
+        self.assertIn("INCOMPLETE", out)
+
+    def test_json_reports_complete_flag(self):
+        import io
+        from contextlib import redirect_stdout
+        root = make_root({"/etc/ssh/sshd_config": GOOD_SSHD})
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = sysguard.main(["--root", root, "--json", "--pass-score", "0"])
+        self.assertEqual(rc, 0)
+        data = json.loads(buf.getvalue())
+        self.assertEqual(data["score"], 100)
+        self.assertFalse(data["checks"]["complete"])
+        self.assertGreater(len(data["checks"]["not_checked"]), 0)

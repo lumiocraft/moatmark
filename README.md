@@ -77,7 +77,21 @@ missing". Use `--strict` to fail the gate whenever anything was skipped.
 
 `--root` is validated (it must be a directory containing `etc/`) and confined: absolute
 symlinks inside a mounted image re-anchor to the image like a chroot, `..` cannot climb out,
-and world-writable scans never follow symlinks onto the host.
+and world-writable scans never follow symlinks onto the host. When coverage is incomplete
+the headline says so: an `INCOMPLETE` marker sits next to the score even when the evaluated
+checks score 100, and the no-findings message never claims a full match.
+
+Known limits of the analysis:
+
+- **Match blocks.** sshd's global configuration ends at the first `Match` block, and
+  sysguard reads only that global scope (sshd's first-effective-value semantics). A
+  permissive setting inside a conditional `Match User/Group/Address` block is not
+  evaluated, so review those blocks by hand.
+- **Ownership on extracted images.** Ownership checks read the numeric uid/gid recorded on
+  disk. If an image was extracted without preserving ownership (for example `tar` as a
+  non-root user), every file reports the extracting user's uid and ownership findings
+  describe the extraction, not the image. Mount the image, or extract with
+  `tar --same-owner` as root, for meaningful ownership results.
 
 ## What it checks
 
@@ -89,6 +103,18 @@ and world-writable scans never follow symlinks onto the host.
 - **Network/sysctl**: IP forwarding, SYN cookies, ICMP redirect acceptance.
 - **Firewall**: ufw, firewalld, iptables and pf detection with active-state verification.
 - **Policy**: password aging (`login.defs`), SUID core dumps.
+
+## Changes in v1.0.2
+
+Second review round:
+
+- **Incomplete coverage is headlined.** An `INCOMPLETE` marker appears next to the score
+  whenever any check was skipped or errored, even when the evaluated subset scores 100, and
+  the "matches every check" message is only printed for full-coverage audits. JSON gains
+  `checks.complete`.
+- **SSH parser forms.** `Keyword=value`, `Keyword = value` and double-quoted values are now
+  parsed, closing false negatives where a hardened (or dangerous) setting written in those
+  forms was silently missed.
 
 ## Changes in v1.0.1
 
@@ -116,7 +142,7 @@ for gating.
 ## Development
 
 ```sh
-python3 -m unittest discover -s tests   # 47 tests, no root needed, fixture roots
+python3 -m unittest discover -s tests   # 57 tests, no root needed, fixture roots
 python3 scripts/make_demo.py            # regenerate docs/ captures
 ```
 

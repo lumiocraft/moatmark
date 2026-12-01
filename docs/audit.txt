@@ -1,6 +1,6 @@
-[1mlumio-sysguard audit[0m[90m  ·  root /tmp/sysguard-demo-s21co_l5[0m
+[1mlumio-sysguard audit[0m[90m  ·  root /tmp/sysguard-demo-ziezvcw8[0m
 
-Hardening index: [31m[###---------------------------][0m 11/100  [31mAT RISK[0m
+Hardening index: [31m[###---------------------------][0m 11/100  [31mAT RISK[0m  [33mINCOMPLETE[0m
 [90m15 of 16 checks evaluated; the score covers only those[0m
 
 [31mHIGH SEVERITY[0m
