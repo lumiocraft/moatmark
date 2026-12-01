@@ -1,4 +1,4 @@
-[1mlumio-moatmark audit[0m[90m  ·  root /tmp/moatmark-demo-ziezvcw8[0m
+[1mlumio-moatmark audit[0m[90m  ·  root /tmp/moatmark-demo-qt5vwmd6[0m
 
 Hardening index: [31m[###---------------------------][0m 11/100  [31mAT RISK[0m  [33mINCOMPLETE[0m
 [90m15 of 16 checks evaluated; the score covers only those[0m

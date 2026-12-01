@@ -17,7 +17,7 @@ import subprocess
 import sys
 from dataclasses import dataclass, field, asdict
 
-VERSION = "1.0.3"
+VERSION = "1.1.0"
 
 SEVERITIES = ("low", "medium", "high")
 SEVERITY_COST = {"high": 10, "medium": 4, "low": 1}
