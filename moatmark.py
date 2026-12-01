@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""lumio-moatmark: a read-only security hardening auditor for Linux and macOS.
+"""moatmark: a read-only security hardening auditor for Linux and macOS.
 
 Audits SSH configuration, account hygiene, file permissions, sysctl network
 hardening, firewall presence and password policy, then scores the system
@@ -606,7 +606,7 @@ def score_bar(score, width=30, pal=None):
 
 def render_report(findings, score, errors, pal, root, skipped=(), total=None):
     lines = []
-    lines.append(pal.bold("lumio-moatmark audit") + pal.dim("  ·  root %s" % root))
+    lines.append(pal.bold("moatmark audit") + pal.dim("  ·  root %s" % root))
     lines.append("")
     badge = pal.green("GOOD") if score >= 80 else (pal.yellow("FAIR") if score >= 60 else pal.red("AT RISK"))
     if skipped or errors:

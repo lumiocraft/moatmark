@@ -3,7 +3,7 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "lumio-moatmark"
+name = "moatmark"
 version = "1.1.0"
 description = "Read-only security hardening auditor for Linux and macOS: SSH, accounts, permissions, sysctl, firewall, policy"
 readme = "README.md"
@@ -13,7 +13,7 @@ authors = [{name = "Lumio"}]
 keywords = ["security", "hardening", "audit", "linux", "devops", "sysadmin", "compliance"]
 
 [project.urls]
-Homepage = "https://github.com/lumiocraft/lumio-moatmark"
+Homepage = "https://github.com/lumiocraft/moatmark"
 
 [project.scripts]
 moatmark = "moatmark:main"

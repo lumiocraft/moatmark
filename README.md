@@ -1,4 +1,4 @@
-# lumio-moatmark
+# moatmark
 
 **A read-only security hardening auditor for Linux and macOS.**
 
@@ -8,14 +8,14 @@ network hardening, firewall state and password policy, then hands you a hardenin
 prioritized fix list. It never changes anything on the system.
 
 ```sh
-curl -LO https://github.com/lumiocraft/lumio-moatmark/releases/latest/download/lumio-moatmark.pyz && chmod +x lumio-moatmark.pyz
-./lumio-moatmark.pyz    # needs only Python 3.9+
+curl -LO https://github.com/lumiocraft/moatmark/releases/latest/download/moatmark.pyz && chmod +x moatmark.pyz
+./moatmark.pyz    # needs only Python 3.9+
 ```
 
 ![moatmark audit of a deliberately insecure demo server](docs/audit.png)
 
-[![CI](https://github.com/lumiocraft/lumio-moatmark/actions/workflows/ci.yml/badge.svg)](https://github.com/lumiocraft/lumio-moatmark/actions/workflows/ci.yml)
-[![release](https://img.shields.io/github/v/release/lumiocraft/lumio-moatmark?color=d97706)](https://github.com/lumiocraft/lumio-moatmark/releases)
+[![CI](https://github.com/lumiocraft/moatmark/actions/workflows/ci.yml/badge.svg)](https://github.com/lumiocraft/moatmark/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/lumiocraft/moatmark?color=d97706)](https://github.com/lumiocraft/moatmark/releases)
 [![license: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![python: 3.9+](https://img.shields.io/badge/python-3.9%2B-d97706.svg)](https://www.python.org)
 
@@ -26,7 +26,7 @@ hardening audits. moatmark is the same idea rebuilt as a single dependency-free 
 drop into a rescue shell, a Docker build, or a CI job, with a few opinions Lynis leaves to
 plugins:
 
-| | Lynis | lumio-moatmark |
+| | Lynis | moatmark |
 |---|---|---|
 | Runtime | shell + many helpers | one Python file, stdlib only |
 | Auditing mounted/container roots | limited | first-class (`--root /mnt/image`) |
@@ -37,15 +37,15 @@ plugins:
 ## Install
 
 ```sh
-curl -LO https://github.com/lumiocraft/lumio-moatmark/releases/latest/download/lumio-moatmark.pyz
-chmod +x lumio-moatmark.pyz
-./lumio-moatmark.pyz
+curl -LO https://github.com/lumiocraft/moatmark/releases/latest/download/moatmark.pyz
+chmod +x moatmark.pyz
+./moatmark.pyz
 ```
 
 Verify the download against the checksums published with the release:
 
 ```sh
-curl -LO https://github.com/lumiocraft/lumio-moatmark/releases/latest/download/SHA256SUMS.txt
+curl -LO https://github.com/lumiocraft/moatmark/releases/latest/download/SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 
