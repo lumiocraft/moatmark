@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""lumio-sysguard: a read-only security hardening auditor for Linux and macOS.
+"""lumio-moatmark: a read-only security hardening auditor for Linux and macOS.
 
 Audits SSH configuration, account hygiene, file permissions, sysctl network
 hardening, firewall presence and password policy, then scores the system
@@ -75,7 +75,7 @@ class Probe:
             if os.path.islink(candidate):
                 links += 1
                 if links > 40:
-                    return os.path.join(self.root, ".sysguard-symlink-loop")
+                    return os.path.join(self.root, ".moatmark-symlink-loop")
                 target = os.readlink(candidate)
                 if target.startswith("/"):
                     resolved = []
@@ -606,7 +606,7 @@ def score_bar(score, width=30, pal=None):
 
 def render_report(findings, score, errors, pal, root, skipped=(), total=None):
     lines = []
-    lines.append(pal.bold("lumio-sysguard audit") + pal.dim("  ·  root %s" % root))
+    lines.append(pal.bold("lumio-moatmark audit") + pal.dim("  ·  root %s" % root))
     lines.append("")
     badge = pal.green("GOOD") if score >= 80 else (pal.yellow("FAIR") if score >= 60 else pal.red("AT RISK"))
     if skipped or errors:
@@ -624,7 +624,7 @@ def render_report(findings, score, errors, pal, root, skipped=(), total=None):
             lines.append(pal.green("No findings in the evaluated checks.") +
                          pal.dim(" Coverage is incomplete; see NOT CHECKED below."))
         else:
-            lines.append(pal.green("No findings. This system matches every sysguard check."))
+            lines.append(pal.green("No findings. This system matches every moatmark check."))
     else:
         bands = (("high", pal.red("HIGH SEVERITY")),
                  ("medium", pal.yellow("MEDIUM SEVERITY")),
@@ -661,9 +661,9 @@ def render_report(findings, score, errors, pal, root, skipped=(), total=None):
 
 def main(argv=None):
     p = argparse.ArgumentParser(
-        prog="sysguard",
+        prog="moatmark",
         description="Read-only security hardening auditor for Linux and macOS.")
-    p.add_argument("--version", action="version", version="sysguard " + VERSION)
+    p.add_argument("--version", action="version", version="moatmark " + VERSION)
     p.add_argument("--root", default="/",
                    help="filesystem root to audit (default: /; use a mounted root "
                         "for containers/images). Symlinks resolve inside this root.")
@@ -680,10 +680,10 @@ def main(argv=None):
 
     root = os.path.abspath(args.root)
     if not os.path.isdir(root):
-        print("sysguard: --root %s is not a directory" % args.root, file=sys.stderr)
+        print("moatmark: --root %s is not a directory" % args.root, file=sys.stderr)
         return 2
     if not os.path.isdir(os.path.join(root, "etc")):
-        print("sysguard: %s has no etc/ directory, so it does not look like a root filesystem" % args.root,
+        print("moatmark: %s has no etc/ directory, so it does not look like a root filesystem" % args.root,
               file=sys.stderr)
         return 2
 
@@ -692,7 +692,7 @@ def main(argv=None):
     total = len(ALL_CHECKS)
     evaluated = total - len(skipped) - len(errors)
     if evaluated == 0:
-        print("sysguard: none of the %d checks could be evaluated against %s; refusing to report a score" %
+        print("moatmark: none of the %d checks could be evaluated against %s; refusing to report a score" %
               (total, args.root), file=sys.stderr)
         return 2
     cutoff = SEVERITY_RANK[args.min_severity]
@@ -712,7 +712,7 @@ def main(argv=None):
         }, indent=2))
     else:
         tty = sys.stdout.isatty() if hasattr(sys.stdout, "isatty") else False
-        pal = Palette(args.color and (tty or os.environ.get("SYSGUARD_FORCE_COLOR") == "1"))
+        pal = Palette(args.color and (tty or os.environ.get("MOATMARK_FORCE_COLOR") == "1"))
         print(render_report(shown, score, errors, pal, args.root, skipped, total))
 
     if args.no_fail:

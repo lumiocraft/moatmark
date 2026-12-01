@@ -15,16 +15,16 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Compile
-        run: python -m py_compile sysguard.py scripts/make_demo.py tests/test_sysguard.py
+        run: python -m py_compile moatmark.py scripts/make_demo.py tests/test_moatmark.py
       - name: Tests
         run: python -m unittest discover -s tests -v
       - name: Live audit smoke (read-only, must not crash)
-        run: python sysguard.py --no-fail --no-color | head -5
+        run: python moatmark.py --no-fail --no-color | head -5
       - name: JSON smoke
-        run: python sysguard.py --no-fail --json | python -c "import json,sys; d=json.load(sys.stdin); assert 0 <= d['score'] <= 100"
+        run: python moatmark.py --no-fail --json | python -c "import json,sys; d=json.load(sys.stdin); assert 0 <= d['score'] <= 100"
       - name: Build single-file pyz
         run: |
           mkdir -p build/app
-          cp sysguard.py build/app/__main__.py
-          python -m zipapp build/app -p "/usr/bin/env python3" -o lumio-sysguard.pyz
-          python lumio-sysguard.pyz --version
+          cp moatmark.py build/app/__main__.py
+          python -m zipapp build/app -p "/usr/bin/env python3" -o lumio-moatmark.pyz
+          python lumio-moatmark.pyz --version

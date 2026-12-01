@@ -1,4 +1,4 @@
-# lumio-sysguard
+# lumio-moatmark
 
 **A read-only security hardening auditor for Linux and macOS.**
 
@@ -8,25 +8,25 @@ network hardening, firewall state and password policy, then hands you a hardenin
 prioritized fix list. It never changes anything on the system.
 
 ```sh
-curl -LO https://github.com/lumiocraft/lumio-sysguard/releases/latest/download/lumio-sysguard.pyz && chmod +x lumio-sysguard.pyz
-./lumio-sysguard.pyz    # needs only Python 3.9+
+curl -LO https://github.com/lumiocraft/lumio-moatmark/releases/latest/download/lumio-moatmark.pyz && chmod +x lumio-moatmark.pyz
+./lumio-moatmark.pyz    # needs only Python 3.9+
 ```
 
-![sysguard audit of a deliberately insecure demo server](docs/audit.png)
+![moatmark audit of a deliberately insecure demo server](docs/audit.png)
 
-[![CI](https://github.com/lumiocraft/lumio-sysguard/actions/workflows/ci.yml/badge.svg)](https://github.com/lumiocraft/lumio-sysguard/actions/workflows/ci.yml)
-[![release](https://img.shields.io/github/v/release/lumiocraft/lumio-sysguard?color=d97706)](https://github.com/lumiocraft/lumio-sysguard/releases)
+[![CI](https://github.com/lumiocraft/lumio-moatmark/actions/workflows/ci.yml/badge.svg)](https://github.com/lumiocraft/lumio-moatmark/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/lumiocraft/lumio-moatmark?color=d97706)](https://github.com/lumiocraft/lumio-moatmark/releases)
 [![license: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![python: 3.9+](https://img.shields.io/badge/python-3.9%2B-d97706.svg)](https://www.python.org)
 
-## Why sysguard
+## Why moatmark
 
 Inspired by [Lynis](https://github.com/CISOfy/lynis) (13k+ stars), the standard for host
-hardening audits. sysguard is the same idea rebuilt as a single dependency-free file you can
+hardening audits. moatmark is the same idea rebuilt as a single dependency-free file you can
 drop into a rescue shell, a Docker build, or a CI job, with a few opinions Lynis leaves to
 plugins:
 
-| | Lynis | lumio-sysguard |
+| | Lynis | lumio-moatmark |
 |---|---|---|
 | Runtime | shell + many helpers | one Python file, stdlib only |
 | Auditing mounted/container roots | limited | first-class (`--root /mnt/image`) |
@@ -37,30 +37,30 @@ plugins:
 ## Install
 
 ```sh
-curl -LO https://github.com/lumiocraft/lumio-sysguard/releases/latest/download/lumio-sysguard.pyz
-chmod +x lumio-sysguard.pyz
-./lumio-sysguard.pyz
+curl -LO https://github.com/lumiocraft/lumio-moatmark/releases/latest/download/lumio-moatmark.pyz
+chmod +x lumio-moatmark.pyz
+./lumio-moatmark.pyz
 ```
 
 Verify the download against the checksums published with the release:
 
 ```sh
-curl -LO https://github.com/lumiocraft/lumio-sysguard/releases/latest/download/SHA256SUMS.txt
+curl -LO https://github.com/lumiocraft/lumio-moatmark/releases/latest/download/SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 
-Or copy `sysguard.py` onto the box. It is the whole program.
+Or copy `moatmark.py` onto the box. It is the whole program.
 
 ## Usage
 
 ```sh
-sysguard                       # audit this machine
-sudo sysguard                  # more files become readable, fewer skipped checks
-sysguard --root /mnt/debian    # audit a mounted root or container filesystem
-sysguard --json                # machine-readable findings
-sysguard --min-severity medium # hide the low-severity noise
-sysguard --pass-score 90       # exit 1 below 90 (CI gate)
-sysguard --strict              # exit 2 if any check was skipped or errored
+moatmark                       # audit this machine
+sudo moatmark                  # more files become readable, fewer skipped checks
+moatmark --root /mnt/debian    # audit a mounted root or container filesystem
+moatmark --json                # machine-readable findings
+moatmark --min-severity medium # hide the low-severity noise
+moatmark --pass-score 90       # exit 1 below 90 (CI gate)
+moatmark --strict              # exit 2 if any check was skipped or errored
 ```
 
 Exit codes: `0` at or above `--pass-score` (default 80), `1` below it, `--no-fail` to always
@@ -84,7 +84,7 @@ checks score 100, and the no-findings message never claims a full match.
 Known limits of the analysis:
 
 - **Match blocks.** sshd's global configuration ends at the first `Match` block, and
-  sysguard reads only that global scope (sshd's first-effective-value semantics). A
+  moatmark reads only that global scope (sshd's first-effective-value semantics). A
   permissive setting inside a conditional `Match User/Group/Address` block is not
   evaluated, so review those blocks by hand.
 - **Ownership on extracted images.** Ownership checks read the numeric uid/gid recorded on
@@ -146,7 +146,7 @@ python3 -m unittest discover -s tests   # 57 tests, no root needed, fixture root
 python3 scripts/make_demo.py            # regenerate docs/ captures
 ```
 
-The screenshot and GIF in `docs/` are renders of a real `sysguard` run against the
+The screenshot and GIF in `docs/` are renders of a real `moatmark` run against the
 deliberately insecure fixture built by `scripts/make_demo.py`.
 
 Contributions are welcome: open an issue first for anything bigger than a bug fix, keep the

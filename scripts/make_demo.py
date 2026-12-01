@@ -12,7 +12,7 @@ def w(root, rel, content, mode=None):
         os.chmod(path, mode)
 
 def main():
-    root = tempfile.mkdtemp(prefix="sysguard-demo-")
+    root = tempfile.mkdtemp(prefix="moatmark-demo-")
     w(root, "/etc/ssh/sshd_config",
       "PermitRootLogin yes\nPasswordAuthentication yes\nMaxAuthTries 10\n"
       "PermitEmptyPasswords yes\nX11Forwarding yes\n")
@@ -29,8 +29,8 @@ def main():
     w(root, "/proc/sys/net/ipv4/tcp_syncookies", "0\n")
     w(root, "/proc/sys/net/ipv4/conf/all/accept_redirects", "1\n")
     w(root, "/proc/sys/fs/suid_dumpable", "2\n")
-    env = dict(os.environ, SYSGUARD_FORCE_COLOR="1")
-    out = subprocess.run([sys.executable, os.path.join(ROOT, "sysguard.py"),
+    env = dict(os.environ, MOATMARK_FORCE_COLOR="1")
+    out = subprocess.run([sys.executable, os.path.join(ROOT, "moatmark.py"),
                           "--root", root, "--no-fail"],
                          env=env, capture_output=True, text=True)
     with open(os.path.join(ROOT, "docs", "audit.txt"), "w") as fh:
