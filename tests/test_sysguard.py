@@ -39,6 +39,12 @@ X11Forwarding yes
 """
 
 
+def root_owned(probe, gid=0):
+    """Fixture files are owned by whoever runs the tests; pretend they are root-owned."""
+    probe.owner = lambda p: (0, gid)
+    return probe
+
+
 class TestParsers(unittest.TestCase):
     def test_sshd_first_value_wins(self):
         conf = sysguard.parse_sshd_config("PermitRootLogin no\nPermitRootLogin yes\n")
@@ -84,9 +90,10 @@ class TestSshChecks(unittest.TestCase):
                       sysguard.check_ssh_x11):
             self.assertEqual(check(probe), [])
 
-    def test_missing_sshd_skips_quietly(self):
+    def test_missing_sshd_is_skipped_not_passed(self):
         probe = sysguard.Probe(make_root({}))
-        self.assertEqual(sysguard.check_ssh_root_login(probe), [])
+        with self.assertRaises(sysguard.Skip):
+            sysguard.check_ssh_root_login(probe)
 
     def test_prohibit_password_is_low(self):
         probe = sysguard.Probe(make_root({"/etc/ssh/sshd_config": "PermitRootLogin prohibit-password\n"}))
@@ -125,7 +132,7 @@ class TestPermissionChecks(unittest.TestCase):
             "/etc/passwd": ("root:x:0:0:r:/root:/bin/bash\n", 0o666),
             "/etc/shadow": ("root:x:1:2\n", 0o644),
         })
-        probe = sysguard.Probe(root)
+        probe = root_owned(sysguard.Probe(root))
         findings = sysguard.check_passwd_perms(probe)
         ids = {f.id for f in findings}
         self.assertEqual(ids, {"passwd-world-writable", "shadow-readable"})
@@ -135,7 +142,7 @@ class TestPermissionChecks(unittest.TestCase):
             "/etc/passwd": ("root:x:0:0:r:/root:/bin/bash\n", 0o644),
             "/etc/shadow": ("root:x:1:2\n", 0o600),
         })
-        probe = sysguard.Probe(root)
+        probe = root_owned(sysguard.Probe(root))
         self.assertEqual(sysguard.check_passwd_perms(probe), [])
 
     def test_world_writable_scan(self):
@@ -195,7 +202,8 @@ class TestNetworkChecks(unittest.TestCase):
 
     def test_firewall_skipped_off_root(self):
         probe = sysguard.Probe(make_root({}))
-        self.assertEqual(sysguard.check_firewall(probe), [])
+        with self.assertRaises(sysguard.Skip):
+            sysguard.check_firewall(probe)
 
 
 class TestPolicyAndScoring(unittest.TestCase):
@@ -239,7 +247,7 @@ class TestCli(unittest.TestCase):
 
     def test_min_severity_filter(self):
         root = self.build_insecure_root()
-        findings, errors = sysguard.run_audit(sysguard.Probe(root))
+        findings, errors, skipped = sysguard.run_audit(sysguard.Probe(root))
         self.assertTrue(any(f.severity == "high" for f in findings))
         rc = sysguard.main(["--root", root, "--min-severity", "high", "--no-color",
                             "--no-fail"])
@@ -263,6 +271,178 @@ class TestCli(unittest.TestCase):
         self.assertIn("(ssh)", text)
         self.assertIn("HIGH SEVERITY", text)
         self.assertIn("90/100", text)
+
+
+class TestShadowPermissions(unittest.TestCase):
+    def shadow(self, mode, gid=0, group_file=None, uid=0):
+        files = {"/etc/passwd": ("root:x:0:0:r:/root:/bin/bash\n", 0o644),
+                 "/etc/shadow": ("root:$6$x:1:2\n", mode)}
+        if group_file:
+            files["/etc/group"] = group_file
+        probe = sysguard.Probe(make_root(files))
+        probe.owner = lambda p: (uid, gid)
+        return [f.id for f in sysguard.check_passwd_perms(probe)]
+
+    def test_debian_standard_0640_root_shadow_is_clean(self):
+        self.assertEqual(self.shadow(0o640, gid=42, group_file="root:x:0:\nshadow:x:42:\n"), [])
+
+    def test_0640_root_root_and_0600_and_0000_are_clean(self):
+        self.assertEqual(self.shadow(0o640, gid=0, group_file="root:x:0:\n"), [])
+        self.assertEqual(self.shadow(0o600), [])
+        self.assertEqual(self.shadow(0o000), [])
+
+    def test_group_readable_by_another_group_is_flagged(self):
+        self.assertEqual(self.shadow(0o640, gid=50, group_file="staff:x:50:\n"), ["shadow-readable"])
+
+    def test_world_readable_and_group_writable_are_flagged(self):
+        self.assertEqual(self.shadow(0o644), ["shadow-readable"])
+        self.assertEqual(self.shadow(0o660, gid=42, group_file="shadow:x:42:\n"), ["shadow-readable"])
+
+    def test_not_owned_by_root_is_flagged(self):
+        self.assertEqual(self.shadow(0o600, uid=1000), ["shadow-readable"])
+
+    def test_suggested_fix_mode_is_itself_accepted(self):
+        probe = sysguard.Probe(make_root({"/etc/passwd": ("r:x:0:0:r:/r:/bin/sh\n", 0o644),
+                                          "/etc/shadow": ("r:x:1:2\n", 0o644),
+                                          "/etc/group": "shadow:x:42:\n"}))
+        probe.owner = lambda p: (0, 42)
+        self.assertEqual([f.id for f in sysguard.check_passwd_perms(probe)], ["shadow-readable"])
+        os.chmod(probe.path("/etc/shadow"), 0o640)  # what the fix text says to do
+        self.assertEqual(sysguard.check_passwd_perms(probe), [])
+
+
+class TestRootValidationAndCoverage(unittest.TestCase):
+    def run_cli(self, argv):
+        import io
+        from contextlib import redirect_stdout, redirect_stderr
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            rc = sysguard.main(argv)
+        return rc, out.getvalue(), err.getvalue()
+
+    def test_nonexistent_root_is_an_error_not_a_perfect_score(self):
+        rc, out, err = self.run_cli(["--root", "/definitely/not/here", "--json"])
+        self.assertEqual(rc, 2)
+        self.assertEqual(out, "")
+        self.assertIn("not a directory", err)
+
+    def test_file_as_root_is_an_error(self):
+        f = make_root({"x": "y"})
+        rc, _, _ = self.run_cli(["--root", os.path.join(f, "x")])
+        self.assertEqual(rc, 2)
+
+    def test_empty_directory_is_not_a_root_filesystem(self):
+        rc, _, err = self.run_cli(["--root", tempfile.mkdtemp()])
+        self.assertEqual(rc, 2)
+        self.assertIn("etc/", err)
+
+    def test_root_with_nothing_readable_refuses_a_score(self):
+        d = tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "etc"))
+        rc, out, err = self.run_cli(["--root", d, "--json"])
+        self.assertEqual(rc, 2)
+        self.assertEqual(out, "")
+        self.assertIn("none of the", err)
+
+    def test_partial_root_reports_not_checked_and_strict_fails(self):
+        root = make_root({"/etc/ssh/sshd_config": GOOD_SSHD})
+        rc, out, _ = self.run_cli(["--root", root, "--json", "--pass-score", "0"])
+        data = json.loads(out)
+        self.assertEqual(rc, 0)
+        names = {c["check"] for c in data["checks"]["not_checked"]}
+        self.assertIn("empty_password_hashes", names)
+        self.assertIn("firewall", names)
+        # 5 ssh checks + world-writable scan (one real file exists to scan)
+        self.assertEqual(data["checks"]["evaluated"], 6)
+        rc, _, _ = self.run_cli(["--root", root, "--pass-score", "0", "--strict", "--no-color"])
+        self.assertEqual(rc, 2)
+
+    def test_text_report_lists_not_checked(self):
+        root = make_root({"/etc/ssh/sshd_config": GOOD_SSHD})
+        _, out, _ = self.run_cli(["--root", root, "--no-color", "--no-fail"])
+        self.assertIn("NOT CHECKED", out)
+        self.assertIn("checks evaluated", out)
+
+    def test_score_is_same_regardless_of_min_severity_filter(self):
+        root = make_root({
+            "/etc/ssh/sshd_config": BAD_SSHD,
+            "/etc/passwd": ("root:x:0:0:r:/root:/bin/bash\n", 0o666),
+        })
+        _, a, _ = self.run_cli(["--root", root, "--json", "--no-fail"])
+        _, b, _ = self.run_cli(["--root", root, "--json", "--no-fail", "--min-severity", "high"])
+        self.assertEqual(json.loads(a)["score"], json.loads(b)["score"])
+        _, text, _ = self.run_cli(["--root", root, "--no-color", "--no-fail", "--min-severity", "high"])
+        self.assertIn("%d/100" % json.loads(a)["score"], text)
+
+
+class TestSymlinkConfinement(unittest.TestCase):
+    def setUp(self):
+        self.host = tempfile.mkdtemp()  # stands in for the machine running the audit
+        with open(os.path.join(self.host, "passwd"), "w") as fh:
+            fh.write("evil:x:0:0::/:/bin/sh\nroot:x:0:0::/root:/bin/sh\n")
+        self.root = make_root({"/etc/hostname": "image\n"})
+
+    def test_absolute_symlink_stays_inside_root(self):
+        os.symlink(os.path.join(self.host, "passwd"), os.path.join(self.root, "etc/passwd"))
+        probe = sysguard.Probe(self.root)
+        self.assertIsNone(probe.read("/etc/passwd"))  # target is re-anchored under the root: absent
+        with self.assertRaises(sysguard.Skip):
+            sysguard.check_uid0_accounts(probe)
+
+    def test_absolute_symlink_resolves_to_image_copy_like_chroot(self):
+        make = os.path.join(self.root, "real/passwd")
+        os.makedirs(os.path.dirname(make))
+        with open(make, "w") as fh:
+            fh.write("root:x:0:0::/root:/bin/sh\n")
+        os.symlink("/real/passwd", os.path.join(self.root, "etc/passwd"))
+        probe = sysguard.Probe(self.root)
+        self.assertIn("root:x:0:0", probe.read("/etc/passwd"))
+
+    def test_dotdot_cannot_climb_out_of_root(self):
+        os.symlink("../../../../../../../" + self.host.lstrip("/") + "/passwd",
+                   os.path.join(self.root, "etc/passwd"))
+        self.assertIsNone(sysguard.Probe(self.root).read("/etc/passwd"))
+
+    def test_directory_symlink_escape_is_confined(self):
+        os.symlink(self.host, os.path.join(self.root, "etc/ssh"))
+        with open(os.path.join(self.host, "sshd_config"), "w") as fh:
+            fh.write("PermitRootLogin yes\n")
+        with self.assertRaises(sysguard.Skip):
+            sysguard.check_ssh_root_login(sysguard.Probe(self.root))
+
+    def test_symlink_loop_does_not_hang(self):
+        os.symlink("loop", os.path.join(self.root, "etc/loop"))
+        self.assertIsNone(sysguard.Probe(self.root).read("/etc/loop"))
+
+    def test_world_writable_scan_ignores_symlinked_files(self):
+        outside = os.path.join(self.host, "open")
+        with open(outside, "w") as fh:
+            fh.write("x")
+        os.chmod(outside, 0o666)
+        os.makedirs(os.path.join(self.root, "usr/bin"))
+        os.symlink(outside, os.path.join(self.root, "usr/bin/tool"))
+        self.assertEqual(sysguard.check_world_writable(sysguard.Probe(self.root)), [])
+
+
+class TestSshdDefaultsAndInclude(unittest.TestCase):
+    def test_default_permit_root_login_is_not_high(self):
+        probe = sysguard.Probe(make_root({"/etc/ssh/sshd_config": "Port 22\n"}))
+        ids = [f.id for f in sysguard.check_ssh_root_login(probe)]
+        self.assertNotIn("ssh-root-login", ids)
+
+    def test_include_dropin_takes_precedence(self):
+        probe = sysguard.Probe(make_root({
+            "/etc/ssh/sshd_config": "Include /etc/ssh/sshd_config.d/*.conf\nPasswordAuthentication yes\n",
+            "/etc/ssh/sshd_config.d/50-hardening.conf": "PasswordAuthentication no\n",
+        }))
+        self.assertEqual(sysguard.check_ssh_password_auth(probe), [])
+
+    def test_relative_include(self):
+        probe = sysguard.Probe(make_root({
+            "/etc/ssh/sshd_config": "Include extra.conf\n",
+            "/etc/ssh/extra.conf": "PermitRootLogin yes\n",
+        }))
+        self.assertEqual([f.id for f in sysguard.check_ssh_root_login(probe)], ["ssh-root-login"])
 
 
 if __name__ == "__main__":

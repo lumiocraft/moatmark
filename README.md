@@ -60,10 +60,24 @@ sysguard --root /mnt/debian    # audit a mounted root or container filesystem
 sysguard --json                # machine-readable findings
 sysguard --min-severity medium # hide the low-severity noise
 sysguard --pass-score 90       # exit 1 below 90 (CI gate)
+sysguard --strict              # exit 2 if any check was skipped or errored
 ```
 
 Exit codes: `0` at or above `--pass-score` (default 80), `1` below it, `--no-fail` to always
-pass. A broken or unreadable check is reported as skipped, never as a crash.
+pass. Exit `2` means the audit itself did not run cleanly: an invalid `--root`, zero
+evaluable checks, or any skipped/errored check under `--strict`.
+
+### Mounted roots and skipped checks
+
+A check that cannot inspect its data is reported as **NOT CHECKED** and never counted as
+passed: the hardening index covers only the checks that actually evaluated, and the report
+says how many did. In JSON, `checks.not_checked` lists each skipped check with its reason,
+so a CI gate can tell "90/100 with everything evaluated" from "90/100 with half the audit
+missing". Use `--strict` to fail the gate whenever anything was skipped.
+
+`--root` is validated (it must be a directory containing `etc/`) and confined: absolute
+symlinks inside a mounted image re-anchor to the image like a chroot, `..` cannot climb out,
+and world-writable scans never follow symlinks onto the host.
 
 ## What it checks
 
@@ -76,10 +90,33 @@ pass. A broken or unreadable check is reported as skipped, never as a crash.
 - **Firewall**: ufw, firewalld, iptables and pf detection with active-state verification.
 - **Policy**: password aging (`login.defs`), SUID core dumps.
 
+## Changes in v1.0.1
+
+Accuracy fixes found in review:
+
+- An invalid, nonexistent or empty `--root` used to score 100/GOOD with exit 0. It now
+  fails with exit 2, and an audit where no check could evaluate refuses to print a score.
+- `/etc/shadow` at the standard `0640 root:shadow` was falsely flagged by the same check
+  whose fix text recommends that mode. Ownership- and group-aware logic now accepts
+  `root:shadow 640` and `root:root 640/600`, and still flags world/group readability,
+  group write, a non-root owner and a wrong group.
+- Symlinks inside a mounted `--root` could escape onto the host (absolute links and `..`
+  climbs). Path resolution is now chroot-style: links re-anchor to the root and climbs are
+  clamped, so an image never leaks host data into its report.
+- Checks whose data is missing (unreadable `shadow`, absent `sshd_config`, firewall state
+  on a mounted root, ...) used to pass silently; they are now reported as NOT CHECKED and
+  excluded from the score. New `--strict` flag turns any skipped check into exit 2.
+- SSH audit now honors `Include` drop-in files and treats a default `PermitRootLogin`
+  (prohibit-password) correctly.
+
+Known limitation of v1.0.0: it can score 100 on an empty or invalid `--root` and falsely
+flags standard `0640 root:shadow` permissions, so its CI gate is not reliable. Use v1.0.1
+for gating.
+
 ## Development
 
 ```sh
-python3 -m unittest discover -s tests   # 25 tests, no root needed, fixture roots
+python3 -m unittest discover -s tests   # 47 tests, no root needed, fixture roots
 python3 scripts/make_demo.py            # regenerate docs/ captures
 ```
 

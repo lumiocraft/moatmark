@@ -1,6 +1,7 @@
-[1mlumio-sysguard audit[0m[90m  ·  root /tmp/sysguard-demo-w098mrxx[0m
+[1mlumio-sysguard audit[0m[90m  ·  root /tmp/sysguard-demo-s21co_l5[0m
 
 Hardening index: [31m[###---------------------------][0m 11/100  [31mAT RISK[0m
+[90m15 of 16 checks evaluated; the score covers only those[0m
 
 [31mHIGH SEVERITY[0m
   [31m[HIGH]  [0m Accounts with empty passwords: deploy  [90m(accounts)[0m
@@ -12,9 +13,9 @@ Hardening index: [31m[###---------------------------][0m 11/100  [31mAT RISK
   [31m[HIGH]  [0m /etc/passwd is world-writable  [90m(permissions)[0m
            [90mmode is 666; anyone can add a root account[0m
            fix: chmod 644 /etc/passwd
-  [31m[HIGH]  [0m /etc/shadow is readable beyond root  [90m(permissions)[0m
-           [90mmode is 644; password hashes should stay root-only[0m
-           fix: chmod 600 /etc/shadow (or 640 root:shadow)
+  [31m[HIGH]  [0m /etc/shadow has unsafe permissions  [90m(permissions)[0m
+           [90mreadable or writable by everyone (mode 644); readable by group gid 1000 (mode 644); only root or shadow should read it; owned by uid 1000, not root[0m
+           fix: chown root:shadow /etc/shadow && chmod 640 /etc/shadow (or chown root:root and chmod 600 where there is no shadow group)
   [31m[HIGH]  [0m SSH permits empty passwords  [90m(ssh)[0m
            [90mPermitEmptyPasswords is 'yes'[0m
            fix: Set 'PermitEmptyPasswords no' immediately
@@ -56,5 +57,8 @@ Hardening index: [31m[###---------------------------][0m 11/100  [31mAT RISK
   [90m[LOW]   [0m SUID core dumps enabled  [90m(system)[0m
            [90mfs.suid_dumpable=2 can leak secrets via core files[0m
            fix: Set fs.suid_dumpable=0
+
+[33mNOT CHECKED[0m[90m (not counted as passed)[0m
+  firewall                [90mfirewall state cannot be read from a mounted root[0m
 
 17 findings: [31m6[0m high, [33m6[0m medium, [90m5[0m low
