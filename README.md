@@ -12,7 +12,17 @@ curl -LO https://raw.githubusercontent.com/lumiocraft/moatmark/main/moatmark.py 
 ./moatmark.py    # needs only Python 3.9+
 ```
 
+**1. The problem: a server image with weak settings** (the demo root built by `scripts/make_demo.py`, weak lines in red)
+
+![the audited demo root: passwd, shadow and sshd_config with weak settings marked](docs/1-input.png)
+
+**2. Run it**
+
 ![moatmark audit of a deliberately insecure demo server](docs/audit.png)
+
+**3. Use the result in CI** (exit 1 below `--pass-score`, `--json` for scripts, `--no-fail` to only report)
+
+![moatmark --pass-score, --json and --no-fail](docs/3-result.png)
 
 [![CI](https://github.com/lumiocraft/moatmark/actions/workflows/ci.yml/badge.svg)](https://github.com/lumiocraft/moatmark/actions/workflows/ci.yml)
 [![release](https://img.shields.io/github/v/release/lumiocraft/moatmark?color=d97706)](https://github.com/lumiocraft/moatmark/releases)
