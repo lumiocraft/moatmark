@@ -8,8 +8,8 @@ network hardening, firewall state and password policy, then hands you a hardenin
 prioritized fix list. It never changes anything on the system.
 
 ```sh
-curl -LO https://github.com/lumiocraft/moatmark/releases/latest/download/moatmark.pyz && chmod +x moatmark.pyz
-./moatmark.pyz    # needs only Python 3.9+
+curl -LO https://raw.githubusercontent.com/lumiocraft/moatmark/main/moatmark.py && chmod +x moatmark.py
+./moatmark.py    # needs only Python 3.9+
 ```
 
 ![moatmark audit of a deliberately insecure demo server](docs/audit.png)
@@ -37,9 +37,9 @@ plugins:
 ## Install
 
 ```sh
-curl -LO https://github.com/lumiocraft/moatmark/releases/latest/download/moatmark.pyz
-chmod +x moatmark.pyz
-./moatmark.pyz
+curl -LO https://raw.githubusercontent.com/lumiocraft/moatmark/main/moatmark.py
+chmod +x moatmark.py
+./moatmark.py
 ```
 
 Verify the download against the checksums published with the release:
