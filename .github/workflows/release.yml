@@ -1,0 +1,33 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the single-file .pyz
+        run: |
+          mkdir -p build
+          cp moatmark.py build/
+          python -m zipapp build -m "moatmark:main" -p "/usr/bin/env python3" -o moatmark.pyz
+          sha256sum moatmark.pyz > SHA256SUMS.txt
+      - name: Smoke test the built file
+        run: |
+          chmod +x moatmark.pyz
+          ./moatmark.pyz --version
+          ./moatmark.pyz --help > /dev/null
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            moatmark.pyz
+            SHA256SUMS.txt
