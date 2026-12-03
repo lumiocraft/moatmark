@@ -9,7 +9,7 @@ description = "Read-only security hardening auditor for Linux and macOS: SSH, ac
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.9"
-authors = [{name = "Lumio"}]
+authors = [{name = "Lumiocraft"}]
 keywords = ["security", "hardening", "audit", "linux", "devops", "sysadmin", "compliance"]
 
 [project.urls]
